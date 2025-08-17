@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Where are you going?</title>
+    
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: sans-serif;
+            background-color: #f0f0f0;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 20px auto;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 5px solid #333;
+            position: relative;
+            transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .segment {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.2em;
+        }
+
+        /* 每個區塊的顏色和位置 */
+        .segment:nth-child(1) { background-color: #ff5733; transform: rotate(0deg) skewY(-45deg); }
+        .segment:nth-child(2) { background-color: #33ff57; transform: rotate(45deg) skewY(-45deg); }
+        .segment:nth-child(3) { background-color: #3357ff; transform: rotate(90deg) skewY(-45deg); }
+        .segment:nth-child(4) { background-color: #ff33a1; transform: rotate(135deg) skewY(-45deg); }
+        .segment:nth-child(5) { background-color: #a1ff33; transform: rotate(180deg) skewY(-45deg); }
+        .segment:nth-child(6) { background-color: #33a1ff; transform: rotate(225deg) skewY(-45deg); }
+        .segment:nth-child(7) { background-color: #ff33e1; transform: rotate(270deg) skewY(-45deg); }
+        .segment:nth-child(8) { background-color: #e1ff33; transform: rotate(315deg) skewY(-45deg); }
+
+        .pointer {
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 20px 10px 0 10px;
+            border-color: #333 transparent transparent transparent;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Where are you going?</h1>
+        <div class="wheel-container">
+            <div class="wheel" id="wheel">
+                </div>
+            <div class="pointer"></div>
+        </div>
+        <button id="spinBtn">Spin</button>
+        <p id="resultMsg"></p>
+        <p id="attemptsLeft">Attempts left: 3</p>
+    </div>
+
+    <script>
+        const wheel = document.getElementById('wheel');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultMsg = document.getElementById('resultMsg');
+        const attemptsLeftMsg = document.getElementById('attemptsLeft');
+
+        // 轉盤上的八個選項
+        const segments = ['classroom', 'hospital', 'market', 'lab', 'train station', 'library', 'again', 'bonus'];
+
+        // 預設轉盤要轉到的結果 (索引)
+        // classroom 在陣列中的索引是 0
+        const targetSegmentIndex = 0;
+
+        // 轉盤可以轉的總次數
+        const maxAttempts = 3;
+        let attempts = 0;
+
+        // 動態生成轉盤區塊
+        segments.forEach((segment, index) => {
+            const el = document.createElement('div');
+            el.classList.add('segment');
+            el.style.transform = `rotate(${(360 / segments.length) * index}deg)`;
+            el.style.backgroundColor = getSegmentColor(index); // 自訂顏色
+            el.innerHTML = `<span>${segment}</span>`; // 用 span 包住文字
+            wheel.appendChild(el);
+        });
+
+        // 為文字添加旋轉，使其與轉盤方向一致
+        document.querySelectorAll('.segment span').forEach(span => {
+            span.style.transform = 'rotate(-45deg)';
+        });
+
+        // 自訂區塊顏色，讓每個區塊有不同顏色
+        function getSegmentColor(index) {
+            const colors = ['#ff5733', '#33ff57', '#3357ff', '#ff33a1', '#a1ff33', '#33a1ff', '#ff33e1', '#e1ff33'];
+            return colors[index];
+        }
+
+        spinBtn.addEventListener('click', () => {
+            // 檢查轉動次數是否已達上限
+            if (attempts >= maxAttempts) {
+                resultMsg.textContent = 'You have reached the maximum number of spins!';
+                spinBtn.disabled = true;
+                return;
+            }
+
+            // 計算轉動角度
+            // 每個區塊佔 360/8 = 45 度
+            // 目標區塊是 classroom (索引 0)，位於 0 度
+            // 為了讓指針停在目標區塊，我們需要計算一個角度
+            // 這裡我們讓它轉幾圈，並精確地停在 classroom 的位置
+            const spinDegrees = (360 * 5) + (360 / segments.length) * (segments.length - targetSegmentIndex);
+
+            // 隨機增加一點點角度，讓每次轉動看起來都不一樣
+            const randomOffset = Math.random() * 20 - 10; // -10 到 10 度
+            const finalDegree = spinDegrees + randomOffset;
+
+            wheel.style.transition = 'transform 4s cubic-bezier(0.25, 0.1, 0.25, 1)';
+            wheel.style.transform = `rotate(${finalDegree}deg)`;
+            spinBtn.disabled = true;
+
+            // 轉動結束後顯示結果
+            setTimeout(() => {
+                resultMsg.textContent = 'You got: classroom!';
+                attempts++;
+                attemptsLeftMsg.textContent = `Attempts left: ${maxAttempts - attempts}`;
+                spinBtn.disabled = false;
+
+                // 如果還有轉動次數，重設轉盤角度準備下一次轉動
+                if (attempts < maxAttempts) {
+                    wheel.style.transition = 'none';
+                    wheel.style.transform = `rotate(${(finalDegree % 360)}deg)`;
+                }
+            }, 4000); // 4000 毫秒 (4秒) 應與 CSS transition-duration 一致
+        });
+    </script>
+</body>
+</html>
